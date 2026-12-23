@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebSwarm · 递归多智能体 Web 搜索</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Control & History Sidebar -->
+    <aside class="sidebar">
+      <div class="brand-row">
+        <div class="brand">
+          <div class="brand-mark">WS</div>
+          <div>
+            <h1>WebSwarm</h1>
+            <p class="subtitle" data-i18n="subtitle">递归多智能体 Web 搜索</p>
+          </div>
+        </div>
+        <button id="lang-toggle-btn" class="lang-btn" type="button" title="切换语言 / Switch Language">EN</button>
+      </div>
+
+      <section class="panel-section">
+        <label class="section-label" for="query-input" data-i18n="researchTask">研究任务</label>
+        <textarea id="query-input" rows="4" data-i18n-placeholder="queryPlaceholder" placeholder="输入深度推理、广度表格收集或深广交织的 Web 搜索任务..."></textarea>
+
+        <div class="controls-grid">
+          <label class="toggle-row">
+            <input type="checkbox" id="opt-recursive" checked />
+            <span data-i18n="optRecursive">递归委派 (Recursive)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="opt-probing" checked />
+            <span data-i18n="optProbing">网页结构探测 (Web-Probing)</span>
+          </label>
+          <label class="toggle-row">
+            <input type="checkbox" id="opt-experience" checked />
+            <span data-i18n="optExperience">Scout 经验复用</span>
+          </label>
+        </div>
+
+        <div class="field-row">
+          <label for="opt-force-mode" data-i18n="forceModeLabel">强制模式（消融实验）</label>
+          <select id="opt-force-mode">
+            <option value="" data-i18n="modeDynamic">动态路由（默认）</option>
+            <option value="wide" data-i18n="modeAllWide">全部强制 wide (All-to-wide)</option>
+            <option value="deep" data-i18n="modeAllDeep">全部强制 deep (All-to-deep)</option>
+            <option value="entity_collect" data-i18n="modeForceEC">强制 entity_collect</option>
+            <option value="atom" data-i18n="modeFlatAtom">扁平 atom (单层 ReAct)</option>
+          </select>
+        </div>
+
+        <div class="field-pair">
+          <div>
+            <label for="opt-max-depth" data-i18n="maxDepth">最大深度</label>
+            <input type="number" id="opt-max-depth" min="1" max="8" value="4" />
+          </div>
+          <div>
+            <label for="opt-max-tools" data-i18n="toolBudget">工具预算</label>
+            <input type="number" id="opt-max-tools" min="5" max="2000" value="120" />
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button id="run-btn" class="btn primary" data-i18n="startBtn">开始运行</button>
+          <button id="cancel-btn" class="btn danger" disabled data-i18n="cancelBtn">取消</button>
+        </div>
+      </section>
+
+      <section class="panel-section runtime-meta" id="runtime-meta">
+        <div class="meta-line"><span data-i18n="metaModel">模型</span><strong id="meta-model">-</strong></div>
+        <div class="meta-line"><span data-i18n="metaSearch">搜索</span><strong id="meta-search">-</strong></div>
+        <div class="meta-line"><span data-i18n="metaFetch">抓取</span><strong id="meta-fetch">-</strong></div>
+      </section>
+
+      <section class="panel-section history-section">
+        <div class="section-header">
+          <span class="section-label" data-i18n="runHistory">运行历史</span>
+          <button id="refresh-history-btn" class="btn-icon" data-i18n-title="refreshTitle" title="刷新">↻</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </section>
+    </aside>
+
+    <!-- Main Workspace: Metrics + Live Tree + Answer -->
+    <main class="workspace">
+      <header class="metrics-bar">
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricStatus">状态</span>
+          <strong id="m-status" class="status-pill idle">空闲</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricNodes">节点数</span>
+          <strong id="m-nodes">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricDepth">最大深度</span>
+          <strong id="m-depth">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricTools">Web 工具</span>
+          <strong id="m-tools">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricTokens">Token 消耗</span>
+          <strong id="m-tokens">0</strong>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label" data-i18n="metricDuration">耗时</span>
+          <strong id="m-duration">0.0s</strong>
+        </div>
+      </header>
+
+      <div class="workspace-tabs">
+        <button class="tab-btn active" data-tab="tree" data-i18n="tabTree">递归委派树</button>
+        <button class="tab-btn" data-tab="answer" data-i18n="tabAnswer">最终答案与表格</button>
+        <button class="tab-btn" data-tab="events" data-i18n="tabEvents">实时事件流</button>
+      </div>
+
+      <section id="tab-tree" class="tab-pane active">
+        <div id="tree-canvas" class="tree-canvas"></div>
+      </section>
+
+      <section id="tab-answer" class="tab-pane">
+        <div class="answer-toolbar">
+          <span id="answer-run-id" class="muted"></span>
+          <button id="copy-answer-btn" class="btn small" data-i18n="copyMd">复制 Markdown</button>
+        </div>
+        <div id="answer-content" class="markdown-body empty-state"></div>
+      </section>
+
+      <section id="tab-events" class="tab-pane">
+        <div id="events-log" class="events-log"></div>
+      </section>
+    </main>
+
+    <!-- Right Node Inspector Drawer -->
+    <aside class="inspector" id="inspector">
+      <div class="inspector-header">
+        <div>
+          <span class="section-label" data-i18n="nodeInspector">节点详情</span>
+          <h3 id="insp-title">请选择节点</h3>
+        </div>
+        <span id="insp-mode" class="badge mode-root">-</span>
+      </div>
+      <div id="insp-body" class="inspector-body"></div>
+    </aside>
+  </div>
+
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>

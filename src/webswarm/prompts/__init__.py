@@ -1,0 +1,33 @@
+"""Prompt templates for WebSwarm (including verbatim paper Figures 8, 9, 10)."""
+
+from webswarm.prompts.templates import (
+    ATOM_SYSTEM_PROMPT,
+    DEEP_ORCHESTRATOR_PROMPT,
+    DEEP_VERIFIER_PROMPT,
+    ENTITY_COLLECT_MERGER_PROMPT,
+    ENTITY_COLLECT_PLANNER_PROMPT,
+    EXPERIENCE_EXTRACTION_PROMPT,
+    PAGE_SUMMARIZER_PROMPT,
+    ROOT_SYSTEM_PROMPT,
+    WEB_PROBING_SYSTEM_PROMPT,
+    WIDE_AGGREGATOR_PROMPT,
+    WIDE_ROUND_PLANNER_PROMPT,
+    format_root_prompt,
+    format_web_probing_prompt,
+)
+
+__all__ = [
+    "ATOM_SYSTEM_PROMPT",
+    "DEEP_ORCHESTRATOR_PROMPT",
+    "DEEP_VERIFIER_PROMPT",
+    "ENTITY_COLLECT_MERGER_PROMPT",
+    "ENTITY_COLLECT_PLANNER_PROMPT",
+    "EXPERIENCE_EXTRACTION_PROMPT",
+    "PAGE_SUMMARIZER_PROMPT",
+    "ROOT_SYSTEM_PROMPT",
+    "WEB_PROBING_SYSTEM_PROMPT",
+    "WIDE_AGGREGATOR_PROMPT",
+    "WIDE_ROUND_PLANNER_PROMPT",
+    "format_root_prompt",
+    "format_web_probing_prompt",
+]
